@@ -15,3 +15,11 @@ output "vnet" {
 output "nsg_publica" {
   value = module.red.nsg_publica_nombre
 }
+
+output "postgres_fqdn" {
+  value = module.persistencia.servidor_fqdn
+}
+
+output "postgres_db" {
+  value = module.persistencia.db_nombre
+}

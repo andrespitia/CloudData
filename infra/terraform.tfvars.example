@@ -3,3 +3,6 @@ region   = "denmarkeast"
 proyecto = "clouddata"
 entorno  = "dev"
 ip_permitida = "203.0.113.10/32"
+
+sufijo_unico      = "adminespi"
+db_admin_password = "CAMBIA_ESTA_CLAVE_12"
