@@ -53,3 +53,9 @@ variable "db_admin_password" {
     error_message = "al menos 12 caracteres."
   }
 }
+
+variable "ssh_clave_publica_ruta" {
+  description = "Ruta de la clave publica SSH para entrar a la VM."
+  type        = string
+  default     = "~/.ssh/clouddata_azure.pub"
+}

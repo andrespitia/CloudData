@@ -23,3 +23,19 @@ output "postgres_fqdn" {
 output "postgres_db" {
   value = module.persistencia.db_nombre
 }
+
+output "vm_ip_publica" {
+  value = module.computo.ip_publica
+}
+
+output "ssh" {
+  value = "ssh -i ~/.ssh/clouddata_azure ${module.computo.usuario_admin}@${module.computo.ip_publica}"
+}
+
+output "url_reportes" {
+  value = "http://${module.computo.ip_publica}:8001/kpi/ventas"
+}
+
+output "url_carga" {
+  value = "http://${module.computo.ip_publica}:8000/docs"
+}

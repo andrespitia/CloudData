@@ -22,6 +22,9 @@ resource "azurerm_subnet" "privada" {
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = [var.subred_privada]
 
+  #PostgreSQL Flexible lo necesita para sus copias de seguridad 
+  service_endpoints = ["Microsoft.Storage"]
+
   delegation {
     name = "postgresql"
     service_delegation {

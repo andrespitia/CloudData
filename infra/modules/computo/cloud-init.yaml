@@ -1,0 +1,42 @@
+#cloud-config
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - git
+
+write_files:
+  - path: /opt/clouddata/compose.yaml
+    permissions: "0600"
+    content: |
+      name: clouddata
+      services:
+        carga-limpieza:
+          image: ghcr.io/andrespitia/clouddata-carga-limpieza:${imagen_tag}
+          environment:
+            DATABASE_URL: "${database_url}"
+            DATA_DIR: /data
+            CARGA_INICIAL_DIR: /samples
+          volumes:
+            - archivos:/data
+            - /opt/clouddata/repo/data-samples:/samples:ro
+          ports:
+            - "8000:8000"
+          restart: unless-stopped
+        reportes:
+          image: ghcr.io/andrespitia/clouddata-reportes:${imagen_tag}
+          environment:
+            DATABASE_URL: "${database_url}"
+          ports:
+            - "8001:8000"
+          depends_on:
+            carga-limpieza:
+              condition: service_healthy
+          restart: unless-stopped
+      volumes:
+        archivos:
+
+runcmd:
+  - systemctl enable --now docker
+  - git clone --depth 1 https://github.com/andrespitia/CloudData.git /opt/clouddata/repo
+  - docker compose -f /opt/clouddata/compose.yaml up -d
