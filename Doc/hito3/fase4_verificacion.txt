@@ -1,0 +1,24 @@
+Acquiring state lock. This may take a few moments...
+azurerm_resource_group.principal: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev]
+module.persistencia.azurerm_private_dns_zone.postgres: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com]
+module.red.azurerm_route_table.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/routeTables/rt-clouddata-dev-publica]
+module.computo.azurerm_public_ip.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/publicIPAddresses/pip-clouddata-dev]
+module.red.azurerm_network_security_group.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-privada]
+module.red.azurerm_network_security_group.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-publica]
+module.red.azurerm_virtual_network.vnet: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev]
+module.red.azurerm_subnet.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.red.azurerm_subnet.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada]
+module.persistencia.azurerm_private_dns_zone_virtual_network_link.postgres: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com/virtualNetworkLinks/enlace-clouddata-dev]
+module.red.azurerm_subnet_network_security_group_association.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.red.azurerm_subnet_route_table_association.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.computo.azurerm_network_interface.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkInterfaces/nic-clouddata-dev]
+module.red.azurerm_subnet_network_security_group_association.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada]
+module.persistencia.azurerm_postgresql_flexible_server.principal: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi]
+module.persistencia.azurerm_postgresql_flexible_server_database.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi/databases/clouddata]
+module.computo.azurerm_linux_virtual_machine.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/virtualMachines/vm-clouddata-dev]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Releasing state lock. This may take a few moments...

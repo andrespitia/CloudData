@@ -1,0 +1,558 @@
+Acquiring state lock. This may take a few moments...
+azurerm_resource_group.principal: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev]
+module.computo.azurerm_public_ip.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/publicIPAddresses/pip-clouddata-dev]
+module.red.azurerm_route_table.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/routeTables/rt-clouddata-dev-publica]
+module.persistencia.azurerm_private_dns_zone.postgres: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com]
+module.red.azurerm_network_security_group.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-publica]
+module.red.azurerm_network_security_group.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-privada]
+module.red.azurerm_virtual_network.vnet: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev]
+module.red.azurerm_subnet.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.red.azurerm_subnet.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada]
+module.red.azurerm_subnet_network_security_group_association.privada: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada]
+module.red.azurerm_subnet_route_table_association.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.red.azurerm_subnet_network_security_group_association.publica: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica]
+module.computo.azurerm_network_interface.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkInterfaces/nic-clouddata-dev]
+module.persistencia.azurerm_private_dns_zone_virtual_network_link.postgres: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com/virtualNetworkLinks/enlace-clouddata-dev]
+module.persistencia.azurerm_postgresql_flexible_server.principal: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi]
+module.persistencia.azurerm_postgresql_flexible_server_database.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi/databases/clouddata]
+module.computo.azurerm_linux_virtual_machine.app: Refreshing state... [id=/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/virtualMachines/vm-clouddata-dev]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # azurerm_resource_group.principal will be destroyed
+  - resource "azurerm_resource_group" "principal" {
+      - id         = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev" -> null
+      - location   = "denmarkeast" -> null
+      - name       = "rg-clouddata-dev" -> null
+      - tags       = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.computo.azurerm_linux_virtual_machine.app will be destroyed
+  - resource "azurerm_linux_virtual_machine" "app" {
+      - admin_username                                         = "azureuser" -> null
+      - allow_extension_operations                             = true -> null
+      - bypass_platform_safety_checks_on_user_schedule_enabled = false -> null
+      - computer_name                                          = "vm-clouddata-dev" -> null
+      - custom_data                                            = (sensitive value) -> null
+      - disable_password_authentication                        = true -> null
+      - disk_controller_type                                   = "SCSI" -> null
+      - encryption_at_host_enabled                             = false -> null
+      - extensions_time_budget                                 = "PT1H30M" -> null
+      - id                                                     = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/virtualMachines/vm-clouddata-dev" -> null
+      - location                                               = "denmarkeast" -> null
+      - max_bid_price                                          = -1 -> null
+      - name                                                   = "vm-clouddata-dev" -> null
+      - network_interface_ids                                  = [
+          - "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkInterfaces/nic-clouddata-dev",
+        ] -> null
+      - os_managed_disk_id                                     = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/disks/vm-clouddata-dev_disk1_041e05d7b01849baa9d1b3705cd3baac" -> null
+      - patch_assessment_mode                                  = "ImageDefault" -> null
+      - patch_mode                                             = "ImageDefault" -> null
+      - platform_fault_domain                                  = -1 -> null
+      - priority                                               = "Regular" -> null
+      - private_ip_address                                     = "10.10.1.4" -> null
+      - private_ip_addresses                                   = [
+          - "10.10.1.4",
+        ] -> null
+      - provision_vm_agent                                     = true -> null
+      - public_ip_address                                      = "9.205.250.147" -> null
+      - public_ip_addresses                                    = [
+          - "9.205.250.147",
+        ] -> null
+      - resource_group_name                                    = "rg-clouddata-dev" -> null
+      - secure_boot_enabled                                    = false -> null
+      - size                                                   = "Standard_B2ats_v2" -> null
+      - tags                                                   = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+      - virtual_machine_id                                     = "ef354a26-cba0-4019-a6a9-3027e27e7db7" -> null
+      - vm_agent_platform_updates_enabled                      = true -> null
+      - vtpm_enabled                                           = false -> null
+        # (13 unchanged attributes hidden)
+
+      - admin_ssh_key {
+          - public_key = <<-EOT
+                ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOIxLwm4dTsXZyqw++Abpkm0Xw1WG8H8jk5XU9FDDkcQ clouddata-hito3
+            EOT -> null
+          - username   = "azureuser" -> null
+        }
+
+      - os_disk {
+          - caching                          = "ReadWrite" -> null
+          - disk_size_gb                     = 30 -> null
+          - id                               = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/disks/vm-clouddata-dev_disk1_041e05d7b01849baa9d1b3705cd3baac" -> null
+          - name                             = "vm-clouddata-dev_disk1_041e05d7b01849baa9d1b3705cd3baac" -> null
+          - storage_account_type             = "StandardSSD_LRS" -> null
+          - write_accelerator_enabled        = false -> null
+            # (3 unchanged attributes hidden)
+        }
+
+      - source_image_reference {
+          - offer     = "ubuntu-24_04-lts" -> null
+          - publisher = "Canonical" -> null
+          - sku       = "server" -> null
+          - version   = "latest" -> null
+        }
+    }
+
+  # module.computo.azurerm_network_interface.app will be destroyed
+  - resource "azurerm_network_interface" "app" {
+      - accelerated_networking_enabled = false -> null
+      - applied_dns_servers            = [] -> null
+      - dns_servers                    = [] -> null
+      - id                             = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkInterfaces/nic-clouddata-dev" -> null
+      - internal_domain_name_suffix    = "ihkaxo1fmqsuhig4hgeshdbmca.cphx.internal.cloudapp.net" -> null
+      - ip_forwarding_enabled          = false -> null
+      - location                       = "denmarkeast" -> null
+      - mac_address                    = "7C-ED-8D-6A-72-D6" -> null
+      - name                           = "nic-clouddata-dev" -> null
+      - private_ip_address             = "10.10.1.4" -> null
+      - private_ip_addresses           = [
+          - "10.10.1.4",
+        ] -> null
+      - resource_group_name            = "rg-clouddata-dev" -> null
+      - tags                           = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+      - virtual_machine_id             = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Compute/virtualMachines/vm-clouddata-dev" -> null
+        # (4 unchanged attributes hidden)
+
+      - ip_configuration {
+          - name                                               = "interna" -> null
+          - primary                                            = true -> null
+          - private_ip_address                                 = "10.10.1.4" -> null
+          - private_ip_address_allocation                      = "Dynamic" -> null
+          - private_ip_address_version                         = "IPv4" -> null
+          - public_ip_address_id                               = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/publicIPAddresses/pip-clouddata-dev" -> null
+          - subnet_id                                          = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.computo.azurerm_public_ip.app will be destroyed
+  - resource "azurerm_public_ip" "app" {
+      - allocation_method       = "Static" -> null
+      - ddos_protection_mode    = "VirtualNetworkInherited" -> null
+      - id                      = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/publicIPAddresses/pip-clouddata-dev" -> null
+      - idle_timeout_in_minutes = 4 -> null
+      - ip_address              = "9.205.250.147" -> null
+      - ip_tags                 = {} -> null
+      - ip_version              = "IPv4" -> null
+      - location                = "denmarkeast" -> null
+      - name                    = "pip-clouddata-dev" -> null
+      - resource_group_name     = "rg-clouddata-dev" -> null
+      - sku                     = "Standard" -> null
+      - sku_tier                = "Regional" -> null
+      - tags                    = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+      - zones                   = [] -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.persistencia.azurerm_postgresql_flexible_server.principal will be destroyed
+  - resource "azurerm_postgresql_flexible_server" "principal" {
+      - administrator_login               = "clouddataadmin" -> null
+      - administrator_password            = (sensitive value) -> null
+      - administrator_password_wo         = (write-only attribute) -> null
+      - administrator_password_wo_version = 0 -> null
+      - auto_grow_enabled                 = false -> null
+      - backup_retention_days             = 7 -> null
+      - delegated_subnet_id               = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada" -> null
+      - fqdn                              = "psql-clouddata-dev-adminespi.postgres.database.azure.com" -> null
+      - geo_redundant_backup_enabled      = false -> null
+      - id                                = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi" -> null
+      - location                          = "denmarkeast" -> null
+      - name                              = "psql-clouddata-dev-adminespi" -> null
+      - private_dns_zone_id               = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com" -> null
+      - public_network_access_enabled     = false -> null
+      - resource_group_name               = "rg-clouddata-dev" -> null
+      - sku_name                          = "B_Standard_B1ms" -> null
+      - storage_mb                        = 32768 -> null
+      - storage_tier                      = "P4" -> null
+      - tags                              = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+      - version                           = "16" -> null
+      - zone                              = "1" -> null
+        # (3 unchanged attributes hidden)
+
+      - authentication {
+          - active_directory_auth_enabled = false -> null
+          - password_auth_enabled         = true -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.persistencia.azurerm_postgresql_flexible_server_database.app will be destroyed
+  - resource "azurerm_postgresql_flexible_server_database" "app" {
+      - charset   = "UTF8" -> null
+      - collation = "en_US.utf8" -> null
+      - id        = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi/databases/clouddata" -> null
+      - name      = "clouddata" -> null
+      - server_id = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.DBforPostgreSQL/flexibleServers/psql-clouddata-dev-adminespi" -> null
+    }
+
+  # module.persistencia.azurerm_private_dns_zone.postgres will be destroyed
+  - resource "azurerm_private_dns_zone" "postgres" {
+      - id                                                    = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com" -> null
+      - max_number_of_record_sets                             = 25000 -> null
+      - max_number_of_virtual_network_links                   = 1000 -> null
+      - max_number_of_virtual_network_links_with_registration = 100 -> null
+      - name                                                  = "clouddata-dev.private.postgres.database.azure.com" -> null
+      - number_of_record_sets                                 = 2 -> null
+      - resource_group_name                                   = "rg-clouddata-dev" -> null
+      - tags                                                  = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+
+      - soa_record {
+          - email         = "azureprivatedns-host.microsoft.com" -> null
+          - expire_time   = 2419200 -> null
+          - fqdn          = "clouddata-dev.private.postgres.database.azure.com." -> null
+          - host_name     = "azureprivatedns.net" -> null
+          - minimum_ttl   = 10 -> null
+          - refresh_time  = 3600 -> null
+          - retry_time    = 300 -> null
+          - serial_number = 1 -> null
+          - tags          = {} -> null
+          - ttl           = 3600 -> null
+        }
+    }
+
+  # module.persistencia.azurerm_private_dns_zone_virtual_network_link.postgres will be destroyed
+  - resource "azurerm_private_dns_zone_virtual_network_link" "postgres" {
+      - id                    = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/privateDnsZones/clouddata-dev.private.postgres.database.azure.com/virtualNetworkLinks/enlace-clouddata-dev" -> null
+      - name                  = "enlace-clouddata-dev" -> null
+      - private_dns_zone_name = "clouddata-dev.private.postgres.database.azure.com" -> null
+      - registration_enabled  = false -> null
+      - resource_group_name   = "rg-clouddata-dev" -> null
+      - tags                  = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+      - virtual_network_id    = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.red.azurerm_network_security_group.privada will be destroyed
+  - resource "azurerm_network_security_group" "privada" {
+      - id                  = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-privada" -> null
+      - location            = "denmarkeast" -> null
+      - name                = "nsg-clouddata-dev-privada" -> null
+      - resource_group_name = "rg-clouddata-dev" -> null
+      - security_rule       = [
+          - {
+              - access                                     = "Allow"
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "*"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "permitir-trafico-interno-subred"
+              - priority                                   = 110
+              - protocol                                   = "*"
+              - source_address_prefix                      = "10.10.2.0/24"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+                # (1 unchanged attribute hidden)
+            },
+          - {
+              - access                                     = "Allow"
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "5432"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "permitir-postgres-desde-publica"
+              - priority                                   = 100
+              - protocol                                   = "Tcp"
+              - source_address_prefix                      = "10.10.1.0/24"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+                # (1 unchanged attribute hidden)
+            },
+          - {
+              - access                                     = "Deny"
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "*"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "denegar-resto-de-la-vnet"
+              - priority                                   = 4000
+              - protocol                                   = "*"
+              - source_address_prefix                      = "VirtualNetwork"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+                # (1 unchanged attribute hidden)
+            },
+        ] -> null
+      - tags                = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+    }
+
+  # module.red.azurerm_network_security_group.publica will be destroyed
+  - resource "azurerm_network_security_group" "publica" {
+      - id                  = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-publica" -> null
+      - location            = "denmarkeast" -> null
+      - name                = "nsg-clouddata-dev-publica" -> null
+      - resource_group_name = "rg-clouddata-dev" -> null
+      - security_rule       = [
+          - {
+              - access                                     = "Allow"
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_ranges                    = [
+                  - "8000",
+                  - "8001",
+                ]
+              - direction                                  = "Inbound"
+              - name                                       = "permitir-api-admin"
+              - priority                                   = 110
+              - protocol                                   = "Tcp"
+              - source_address_prefix                      = "X.X.X.X/32"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+                # (2 unchanged attributes hidden)
+            },
+          - {
+              - access                                     = "Allow"
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "22"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "permitir-ssh-admin"
+              - priority                                   = 100
+              - protocol                                   = "Tcp"
+              - source_address_prefix                      = "X.X.X.X/32"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+                # (1 unchanged attribute hidden)
+            },
+        ] -> null
+      - tags                = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+    }
+
+  # module.red.azurerm_route_table.publica will be destroyed
+  - resource "azurerm_route_table" "publica" {
+      - bgp_route_propagation_enabled = true -> null
+      - id                            = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/routeTables/rt-clouddata-dev-publica" -> null
+      - location                      = "denmarkeast" -> null
+      - name                          = "rt-clouddata-dev-publica" -> null
+      - resource_group_name           = "rg-clouddata-dev" -> null
+      - route                         = [
+          - {
+              - address_prefix         = "0.0.0.0/0"
+              - name                   = "salida-a-internet"
+              - next_hop_type          = "Internet"
+                # (1 unchanged attribute hidden)
+            },
+        ] -> null
+      - subnets                       = [
+          - "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica",
+        ] -> null
+      - tags                          = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+    }
+
+  # module.red.azurerm_subnet.privada will be destroyed
+  - resource "azurerm_subnet" "privada" {
+      - address_prefixes                              = [
+          - "10.10.2.0/24",
+        ] -> null
+      - default_outbound_access_enabled               = true -> null
+      - id                                            = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada" -> null
+      - name                                          = "snet-privada" -> null
+      - private_endpoint_network_policies             = "Disabled" -> null
+      - private_link_service_network_policies_enabled = true -> null
+      - resource_group_name                           = "rg-clouddata-dev" -> null
+      - service_endpoint_policy_ids                   = [] -> null
+      - service_endpoints                             = [
+          - "Microsoft.Storage",
+        ] -> null
+      - virtual_network_name                          = "vnet-clouddata-dev" -> null
+        # (1 unchanged attribute hidden)
+
+      - delegation {
+          - name = "postgresql" -> null
+
+          - service_delegation {
+              - actions = [
+                  - "Microsoft.Network/virtualNetworks/subnets/join/action",
+                ] -> null
+              - name    = "Microsoft.DBforPostgreSQL/flexibleServers" -> null
+            }
+        }
+    }
+
+  # module.red.azurerm_subnet.publica will be destroyed
+  - resource "azurerm_subnet" "publica" {
+      - address_prefixes                              = [
+          - "10.10.1.0/24",
+        ] -> null
+      - default_outbound_access_enabled               = true -> null
+      - id                                            = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+      - name                                          = "snet-publica" -> null
+      - private_endpoint_network_policies             = "Disabled" -> null
+      - private_link_service_network_policies_enabled = true -> null
+      - resource_group_name                           = "rg-clouddata-dev" -> null
+      - service_endpoint_policy_ids                   = [] -> null
+      - service_endpoints                             = [] -> null
+      - virtual_network_name                          = "vnet-clouddata-dev" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.red.azurerm_subnet_network_security_group_association.privada will be destroyed
+  - resource "azurerm_subnet_network_security_group_association" "privada" {
+      - id                        = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada" -> null
+      - network_security_group_id = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-privada" -> null
+      - subnet_id                 = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada" -> null
+    }
+
+  # module.red.azurerm_subnet_network_security_group_association.publica will be destroyed
+  - resource "azurerm_subnet_network_security_group_association" "publica" {
+      - id                        = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+      - network_security_group_id = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-publica" -> null
+      - subnet_id                 = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+    }
+
+  # module.red.azurerm_subnet_route_table_association.publica will be destroyed
+  - resource "azurerm_subnet_route_table_association" "publica" {
+      - id             = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+      - route_table_id = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/routeTables/rt-clouddata-dev-publica" -> null
+      - subnet_id      = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica" -> null
+    }
+
+  # module.red.azurerm_virtual_network.vnet will be destroyed
+  - resource "azurerm_virtual_network" "vnet" {
+      - address_space                  = [
+          - "10.10.0.0/16",
+        ] -> null
+      - dns_servers                    = [] -> null
+      - flow_timeout_in_minutes        = 0 -> null
+      - guid                           = "bb0bd441-6465-4325-a0de-3989238c2c10" -> null
+      - id                             = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev" -> null
+      - location                       = "denmarkeast" -> null
+      - name                           = "vnet-clouddata-dev" -> null
+      - private_endpoint_vnet_policies = "Disabled" -> null
+      - resource_group_name            = "rg-clouddata-dev" -> null
+      - subnet                         = [
+          - {
+              - address_prefixes                              = [
+                  - "10.10.1.0/24",
+                ]
+              - default_outbound_access_enabled               = true
+              - delegation                                    = []
+              - id                                            = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-publica"
+              - name                                          = "snet-publica"
+              - private_endpoint_network_policies             = "Disabled"
+              - private_link_service_network_policies_enabled = true
+              - route_table_id                                = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/routeTables/rt-clouddata-dev-publica"
+              - security_group                                = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-publica"
+              - service_endpoint_policy_ids                   = []
+              - service_endpoints                             = []
+            },
+          - {
+              - address_prefixes                              = [
+                  - "10.10.2.0/24",
+                ]
+              - default_outbound_access_enabled               = true
+              - delegation                                    = [
+                  - {
+                      - name               = "postgresql"
+                      - service_delegation = [
+                          - {
+                              - actions = [
+                                  - "Microsoft.Network/virtualNetworks/subnets/join/action",
+                                ]
+                              - name    = "Microsoft.DBforPostgreSQL/flexibleServers"
+                            },
+                        ]
+                    },
+                ]
+              - id                                            = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/virtualNetworks/vnet-clouddata-dev/subnets/snet-privada"
+              - name                                          = "snet-privada"
+              - private_endpoint_network_policies             = "Disabled"
+              - private_link_service_network_policies_enabled = true
+              - security_group                                = "/subscriptions/21f8f7ac-5d35-4dc4-be19-87a78da32e41/resourceGroups/rg-clouddata-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-clouddata-dev-privada"
+              - service_endpoint_policy_ids                   = []
+              - service_endpoints                             = [
+                  - "Microsoft.Storage",
+                ]
+                # (1 unchanged attribute hidden)
+            },
+        ] -> null
+      - tags                           = {
+          - "gestionado" = "terraform"
+          - "hito"       = "3"
+          - "proyecto"   = "CloudData"
+        } -> null
+        # (2 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 17 to destroy.
+
+Changes to Outputs:
+  - grupo_recursos = "rg-clouddata-dev" -> null
+  - nsg_publica    = "nsg-clouddata-dev-publica" -> null
+  - postgres_db    = "clouddata" -> null
+  - postgres_fqdn  = "psql-clouddata-dev-adminespi.postgres.database.azure.com" -> null
+  - region         = "denmarkeast" -> null
+  - ssh            = "ssh -i ~/.ssh/clouddata_azure azureuser@9.205.250.147" -> null
+  - url_carga      = "http://9.205.250.147:8000/docs" -> null
+  - url_reportes   = "http://9.205.250.147:8001/kpi/ventas" -> null
+  - vm_ip_publica  = "9.205.250.147" -> null
+  - vnet           = "vnet-clouddata-dev" -> null
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
+Releasing state lock. This may take a few moments...
