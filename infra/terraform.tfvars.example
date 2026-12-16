@@ -6,3 +6,4 @@ ip_permitida = "203.0.113.10/32"
 
 sufijo_unico      = "adminespi"
 db_admin_password = "CAMBIA_ESTA_CLAVE_12"
+ssh_clave_publica = "ssh-ed25519 AAAA...clave-publica-de-ejemplo... usuario@equipo"

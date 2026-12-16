@@ -2,6 +2,15 @@ variable "region" {
   description = "Region de Azure donde se crean los recursos esta es la permitida en Azure for Students y dentro de la UE."
   type        = string
   default     = "denmarkeast"
+
+  #RGPD: solo se permiten regiones de la Union Europea
+  validation {
+    condition = contains([
+      "denmarkeast", "westeurope", "northeurope", "swedencentral", "francecentral",
+      "germanywestcentral", "italynorth", "spaincentral", "polandcentral", "austriaeast"
+    ], var.region)
+    error_message = "RGPD: la region debe estar en la Union Europea."
+  }
 }
 
 #nombre del grupo de recursos
@@ -54,8 +63,8 @@ variable "db_admin_password" {
   }
 }
 
-variable "ssh_clave_publica_ruta" {
-  description = "Ruta de la clave publica SSH para entrar a la VM."
+#Contenido de la clave publica SSH (ssh-ed25519 AAAA...). En CI llega desde GitHub Secrets.
+variable "ssh_clave_publica" {
+  description = "Contenido de la clave publica SSH para entrar a la VM."
   type        = string
-  default     = "~/.ssh/clouddata_azure.pub"
 }

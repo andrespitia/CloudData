@@ -47,6 +47,7 @@ module "computo" {
   grupo_recursos    = azurerm_resource_group.principal.name
   etiquetas         = var.etiquetas
   subred_publica_id = module.red.subred_publica_id
-  ssh_clave_publica = file(pathexpand(var.ssh_clave_publica_ruta))
-  database_url      = local.database_url
+  ssh_clave_publica = var.ssh_clave_publica
+  #ssh_clave_publica = file(pathexpand(var.ssh_clave_publica_ruta))
+  database_url = local.database_url
 }
