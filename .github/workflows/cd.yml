@@ -1,0 +1,240 @@
+# CD de CloudData (Hito 4)
+# Se dispara solo cuando el workflow "ci" termina BIEN en main.
+
+
+name: cd
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reconciliar:
+        description: "Si hay drift, aplicar terraform para volver al estado del codigo"
+        type: boolean
+        default: false
+
+#Minimo privilegio tambien dentro de GitHub: el token solo puede leer el codigo
+permissions:
+  contents: read
+
+#Nunca dos despliegues a la vez sobre la misma VM
+concurrency:
+  group: cd-azure
+  cancel-in-progress: false
+
+env:
+  #Commit que paso el CI (en workflow_run) o el actual (si se lanza a mano)
+  COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  GRUPO: rg-clouddata-dev
+  VM: vm-clouddata-dev
+
+jobs:
+  auditoria:
+    name: Auditoria de drift (terraform plan)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      #GitHub guarda los nombres en MAYUSCULAS; Terraform los quiere como en variables.tf
+      TF_VAR_db_admin_password: ${{ secrets.TF_VAR_DB_ADMIN_PASSWORD }}
+      TF_VAR_ip_permitida: ${{ secrets.TF_VAR_IP_PERMITIDA }}
+      TF_VAR_ssh_clave_publica: ${{ secrets.TF_VAR_SSH_CLAVE_PUBLICA }}
+      TF_VAR_sufijo_unico: ${{ vars.TF_VAR_SUFIJO_UNICO }}
+      TF_IN_AUTOMATION: "true"
+    outputs:
+      drift: ${{ steps.plan.outputs.drift }}
+    steps:
+      - name: Descargar el codigo del commit que paso el CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: terraform init (backend remoto con Entra ID)
+        run: terraform init -input=false -no-color
+
+      - name: terraform plan -detailed-exitcode
+        id: plan
+        env:
+          RECONCILIAR: ${{ inputs.reconciliar == true }}
+        run: |
+          set +e
+          terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=120s 2>&1 | tee plan.txt
+          codigo=${PIPESTATUS[0]}
+          set -e
+          echo "Codigo de salida de terraform plan: $codigo"
+
+          case "$codigo" in
+            0)
+              echo "drift=false" >> "$GITHUB_OUTPUT"
+              {
+                echo "### ✅ Auditoria: sin drift"
+                echo "La infraestructura real coincide con el codigo. Se puede desplegar."
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            2)
+              echo "drift=true" >> "$GITHUB_OUTPUT"
+              {
+                echo "### ⚠️ Auditoria: DRIFT detectado"
+                echo ""
+                echo '```'
+                grep -E '^[[:space:]]*[-+~] |^Plan:|will be|must be' plan.txt | head -n 60
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              if [ "$RECONCILIAR" = "true" ]; then
+                echo "Drift detectado: se va a reconciliar (lanzado a mano con reconciliar=true)."
+              else
+                echo "::error::Drift detectado. Despliegue DETENIDO. Revisa el plan y lanza el CD a mano con reconciliar=true."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::terraform plan fallo (codigo $codigo)."
+              exit 1
+              ;;
+          esac
+
+  reconciliar:
+    name: Reconciliar (terraform apply, solo manual)
+    needs: auditoria
+    if: needs.auditoria.outputs.drift == 'true' && inputs.reconciliar == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      TF_VAR_db_admin_password: ${{ secrets.TF_VAR_DB_ADMIN_PASSWORD }}
+      TF_VAR_ip_permitida: ${{ secrets.TF_VAR_IP_PERMITIDA }}
+      TF_VAR_ssh_clave_publica: ${{ secrets.TF_VAR_SSH_CLAVE_PUBLICA }}
+      TF_VAR_sufijo_unico: ${{ vars.TF_VAR_SUFIJO_UNICO }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: terraform init -input=false -no-color
+
+      - name: terraform apply (devolver Azure al estado del codigo)
+        run: terraform apply -auto-approve -input=false -no-color -lock-timeout=120s
+
+      - name: Comprobar que ya no queda drift
+        run: |
+          terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=120s
+          echo "### 🔧 Reconciliado: el plan vuelve a salir sin cambios" >> "$GITHUB_STEP_SUMMARY"
+
+  desplegar:
+    name: Desplegar en Azure (Run Command)
+    needs: [auditoria, reconciliar]
+    #always() hace que se evalue aunque "reconciliar" se haya saltado
+    if: >-
+      always() &&
+      needs.auditoria.result == 'success' &&
+      (needs.reconciliar.result == 'success' || needs.reconciliar.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+
+      - name: Calcular la etiqueta inmutable de la imagen
+        id: tag
+        run: |
+          TAG="sha-${COMMIT_SHA::7}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Imagen a desplegar: $TAG"
+
+      - name: Login en Azure (robot gh-clouddata-cd)
+        uses: azure/login@v2
+        with:
+          creds: '{"clientId":"${{ secrets.ARM_CLIENT_ID }}","clientSecret":"${{ secrets.ARM_CLIENT_SECRET }}","subscriptionId":"${{ secrets.ARM_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.ARM_TENANT_ID }}"}'
+
+      - name: Ejecutar deploy/desplegar.sh dentro de la VM
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          az vm run-command invoke \
+            --resource-group "$GRUPO" --name "$VM" \
+            --command-id RunShellScript \
+            --scripts @deploy/desplegar.sh \
+            --parameters "$TAG" \
+            --query "value[0].message" -o tsv | tee salida.txt
+
+          if grep -q "DESPLIEGUE_OK" salida.txt; then
+            echo "### 🚀 Desplegado \`$TAG\` en $VM" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::El despliegue no termino bien (la VM hizo rollback a la version anterior)."
+            exit 1
+          fi
+
+  verificar:
+    name: Verificar el despliegue
+    needs: desplegar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Login en Azure (robot gh-clouddata-cd)
+        uses: azure/login@v2
+        with:
+          creds: '{"clientId":"${{ secrets.ARM_CLIENT_ID }}","clientSecret":"${{ secrets.ARM_CLIENT_SECRET }}","subscriptionId":"${{ secrets.ARM_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.ARM_TENANT_ID }}"}'
+
+      - name: Comprobar contenedores dentro de la VM
+        env:
+          TAG: ${{ needs.desplegar.outputs.tag }}
+        run: |
+          cat > verificar.sh <<'EOF'
+          echo "== Contenedores =="
+          docker ps --filter name=clouddata- --format '{{.Names}} | {{.Image}} | {{.Status}}'
+          echo "== Reportes =="
+          curl -s -o /dev/null -w 'GET localhost:8001/kpi/ventas -> HTTP %{http_code}\n' http://localhost:8001/kpi/ventas
+          EOF
+
+          az vm run-command invoke \
+            --resource-group "$GRUPO" --name "$VM" \
+            --command-id RunShellScript \
+            --scripts @verificar.sh \
+            --query "value[0].message" -o tsv | tee verificacion.txt
+
+          sanos=$(grep -c "$TAG.*(healthy)" verificacion.txt || true)
+          {
+            echo "### 🔎 Verificacion"
+            echo '```'
+            sed -n '/== Contenedores ==/,/HTTP/p' verificacion.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$sanos" -eq 2 ]; then
+            echo "Los 2 servicios corren con $TAG y estan healthy."
+          else
+            echo "::error::Se esperaban 2 contenedores healthy con $TAG y hay $sanos."
+            exit 1
+          fi
