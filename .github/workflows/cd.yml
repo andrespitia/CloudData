@@ -200,7 +200,6 @@ jobs:
     name: Verificar el despliegue
     needs: desplegar
     if: always() && needs.desplegar.result == 'success'
-    if: always() && needs.desplegar.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
