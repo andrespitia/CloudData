@@ -178,6 +178,15 @@ jobs:
         with:
           creds: '{"clientId":"${{ secrets.ARM_CLIENT_ID }}","clientSecret":"${{ secrets.ARM_CLIENT_SECRET }}","subscriptionId":"${{ secrets.ARM_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.ARM_TENANT_ID }}"}'
 
+      - name: Esperar a que la VM termine cloud-init
+        run: |
+          #Si la VM es nueva (por ejemplo tras reconciliar), Docker aun se esta instalando
+          az vm run-command invoke \
+            --resource-group "$GRUPO" --name "$VM" \
+            --command-id RunShellScript \
+            --scripts "cloud-init status --wait" \
+            --query "value[0].message" -o tsv
+
       - name: Ejecutar deploy/desplegar.sh dentro de la VM
         env:
           TAG: ${{ steps.tag.outputs.tag }}
