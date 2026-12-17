@@ -24,7 +24,7 @@ CloudData integra datos de varias fuentes en Microsoft Azure, los procesa con do
 8. Estructura del repositorio(#8-estructura-del-repositorio)
 9. Ejecución local(#9-ejecución-local)
 10. Hito 3 - Infraestructura como codigo con Terraform y patron Reconciler (AZURE)
-11.Referencias(#11-referencias)
+11. Hito 4 · Despliegue continuo, auditoria de drift, secretos, IAM y RGPD
    
 --------------------------------------------------------------------
 ## 1. Bases del proyecto
@@ -712,3 +712,179 @@ Destroy complete! Resources: 17 destroyed.
 ```
 
 ![Verificacion de apagado](Doc/hito3/destroy_verificacion.png)
+
+## 11. Hito 4 · Despliegue continuo, auditoria de drift, secretos, IAM y RGPD
+
+Cada cambio que llega a `main` y pasa el CI se despliega solo en Azure, pero antes se audita la infraestructura: si la nube no coincide con el codigo, el despliegue se detiene.
+
+### 11.1 Flujo completo
+
+```
+push / merge a main
+        │
+        ▼
+ ci.yml   lint → unitarias → integracion → publicar imagenes en GHCR (sha-xxxxxxx)
+        │  (solo si termina con exito)
+        ▼
+ cd.yml   ① auditoria    terraform plan -detailed-exitcode
+          │               0 → sigue      2 → drift: SE DETIENE      1 → error
+          ② reconciliar  solo manual (workflow_dispatch con reconciliar=true): terraform apply
+          ③ desplegar    Azure Run Command ejecuta deploy/desplegar.sh sha-xxxxxxx en la VM
+          ④ verificar    2 contenedores healthy con la etiqueta nueva
+```
+
+| Archivo | Funcion |
+| --- | --- |
+| `.github/workflows/cd.yml` | Pipeline de CD: disparo, auditoria, reconciliacion, despliegue y verificacion |
+| `deploy/desplegar.sh` | Script que se ejecuta dentro de la VM: reemplazo inmutable uno a uno con rollback |
+| `.gitattributes` | Fuerza finales de linea LF en `.sh`, `.tf`, `.yaml` y `.yml` |
+| `infra/variables.tf` | Validacion de region UE (RGPD) y clave SSH recibida como texto (`ssh_clave_publica`) |
+
+### 11.2 Disparo y auditoria de drift
+
+- **Disparo:** `on: workflow_run` del workflow `ci`, tipo `completed`, rama `main`, y condicion `conclusion == 'success'`. Si el CI falla, el CD no se ejecuta.
+- **Auditoria:** el job `auditoria` ejecuta `terraform plan -detailed-exitcode` contra el estado remoto (con `-lock-timeout` para respetar el bloqueo). `terraform_wrapper: false` para leer el codigo de salida real.
+- **Politica ante drift:** el pipeline se detiene y escribe el plan en el Summary del run. La correccion nunca es automatica: alguien revisa el plan y lanza el CD a mano con `reconciliar=true`. Ese job aplica el codigo y repite el `plan` para comprobar que ya no queda drift.
+- **Concurrencia:** `concurrency: cd-azure` impide dos despliegues simultaneos sobre la misma VM.
+
+### 11.3 Despliegue inmutable
+
+| Decision | Motivo |
+| --- | --- |
+| Etiqueta `sha-` + 7 caracteres del commit, nunca `latest` | Cada despliegue apunta a una imagen inmutable y trazable al commit que paso el CI |
+| Azure Run Command (`az vm run-command invoke`) en lugar de SSH | Las IP de los runners de GitHub cambian y el NSG solo admite la IP del administrador. No hay que abrir el puerto 22 ni guardar la clave privada en GitHub |
+| Reemplazo uno a uno (`carga-limpieza` y despues `reportes`) | Cada contenedor nuevo debe quedar `healthy` antes de pasar al siguiente |
+| Rollback automatico | Si el `pull` falla o un contenedor no queda sano en 120 s, se restaura la etiqueta anterior y se imprime `DESPLIEGUE_FALLIDO` |
+| Comprobacion de exito por la linea `DESPLIEGUE_OK` | Run Command responde "ok" aunque el script falle; solo esa linea confirma el despliegue |
+| Espera a `cloud-init status --wait` | Si la VM es nueva (por ejemplo tras reconciliar), Docker aun se esta instalando |
+
+### 11.4 Gestion de secretos
+
+Ninguna credencial esta en el codigo. Todas viven en GitHub Secrets y GitHub las enmascara (`***`) en los logs, que son publicos porque el repositorio lo es.
+
+| Secret / variable | Uso |
+| --- | --- |
+| `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | Identidad del robot `gh-clouddata-cd` (Terraform y `azure/login`) |
+| `TF_VAR_DB_ADMIN_PASSWORD` | Contrasena del administrador de PostgreSQL |
+| `TF_VAR_IP_PERMITIDA` | IP del administrador (`/32`) para el NSG |
+| `TF_VAR_SSH_CLAVE_PUBLICA` | Clave publica SSH de la VM |
+| Variable `TF_VAR_SUFIJO_UNICO` | Sufijo del nombre de PostgreSQL (no es secreto) |
+
+GitHub guarda los nombres en mayusculas y Terraform distingue mayusculas, por eso `cd.yml` los mapea explicitamente (`TF_VAR_db_admin_password: ${{ secrets.TF_VAR_DB_ADMIN_PASSWORD }}`). Cada job recibe solo los secrets que necesita y el token de GitHub tiene `permissions: contents: read`. La clave SSH privada no se guarda en ningun sitio fuera del equipo del administrador.
+
+![Secrets del repositorio](Doc/hito4/secrets.png)
+
+### 11.5 IAM con minimo privilegio
+
+Se separan dos identidades:
+
+| Identidad | Rol | Para que |
+| --- | --- | --- |
+| `cc-terraform` (administrador) | Contributor | Trabajo local |
+| `gh-clouddata-cd` (GitHub Actions) | Rol propio CloudData CD Deployer | Solo lo que necesita el CD |
+
+Acciones del rol CloudData CD Deployer:
+
+```
+Microsoft.Resources/subscriptions/read
+Microsoft.Resources/subscriptions/resourceGroups/*
+Microsoft.Network/*
+Microsoft.Compute/*
+Microsoft.DBforPostgreSQL/*
+```
+
+Ademas, sobre el estado remoto solo tiene Storage Blob Data Contributor en el contenedor `tfstate` y **Reader** en la cuenta: el backend usa `use_azuread_auth = true`, asi que el robot entra con su identidad de Entra ID y nunca con las claves de la cuenta de almacenamiento.
+
+Pruebas realizadas con la identidad del robot:
+
+| Accion | Resultado |
+| --- | --- |
+| `az group list` | Permitido |
+| Asignarse el rol Owner (`roleAssignments/write`) | `AuthorizationFailed` |
+| Leer las claves de la cuenta de estado (`listKeys`) | `AuthorizationFailed` |
+
+![Pruebas de minimo privilegio](Doc/hito4/iam_pruebas.png)
+
+### 11.6 RGPD: residencia de datos en la UE
+
+| Medida | Donde |
+| --- | --- |
+| Region `denmarkeast` (Dinamarca, UE) para todos los recursos | `infra/variables.tf` |
+| Validacion: Terraform rechaza cualquier region fuera de una lista de regiones de la UE | `variable "region"` → `validation` |
+| Copias de seguridad de PostgreSQL sin replica geografica (`geo_redundant_backup_enabled = false`), 7 dias de retencion | `modules/persistencia` |
+| Estado de Terraform en una cuenta de almacenamiento de la misma region | Backend `cloudterraformandrespi` |
+| PostgreSQL sin acceso publico y con `sslmode=require` | `modules/persistencia` |
+
+Prueba: intentar desplegar fuera de la UE falla antes de crear nada.
+
+```
+$ terraform plan -var="region=eastus"
+Error: Invalid value for variable
+  RGPD: la region debe estar en la Union Europea.
+```
+
+![Validacion RGPD](Doc/hito4/rgpd_eastus.png)
+
+### 11.7 Modelo de responsabilidad compartida
+
+| Capa | VM (IaaS) | PostgreSQL Flexible (PaaS) | GitHub Actions / GHCR (SaaS) |
+| --- | --- | --- | --- |
+| Datos y su clasificacion (RGPD) | Yo | Yo | Yo |
+| Identidades, roles y secretos | Yo | Yo | Yo |
+| Aplicacion y contenedores | Yo | — | Yo (workflows) |
+| Sistema operativo y parches | Yo | Azure | GitHub |
+| Red virtual y reglas NSG | Yo | Yo (subred y DNS privados) | — |
+| Motor de base de datos, alta disponibilidad, backups | — | Azure (yo elijo retencion y region) | — |
+| Hipervisor, hardware y centro de datos | Azure | Azure | GitHub |
+
+### 11.8 Demostracion
+
+**1. CD automatico tras el CI.** El merge del PR #20 lanzo `ci` en `main` y, al terminar con exito, `cd` se disparo solo (`workflow_run`).
+
+![CI seguido de CD](Doc/hito4/ci_cd_encadenados.png)
+
+**2. Drift detectado: despliegue detenido.** La auditoria devolvio el codigo `2` y el pipeline se detuvo sin tocar nada:
+
+```
+  ~ custom_data = (sensitive value) # forces replacement
+Plan: 1 to add, 0 to change, 1 to destroy.
+Codigo de salida de terraform plan: 2
+Error: Drift detectado. Despliegue DETENIDO.
+```
+
+![Drift detectado](Doc/hito4/cd_drift_detenido.png)
+
+La causa era real: la VM se habia creado desde Windows con `cloud-init.yaml` en finales de linea **CRLF**, mientras que el codigo de `main` (normalizado por `.gitattributes`) esta en **LF**. La infraestructura desplegada no coincidia con el codigo. Tras normalizar la copia local, el mismo `plan` en el equipo del administrador reprodujo exactamente el drift.
+
+**3. Reconciliacion manual.** CD lanzado a mano con `reconciliar=true`: `auditoria` → `reconciliar` (recrea la VM y el plan vuelve a `No changes`) → `desplegar` (`DESPLIEGUE_OK sha-686856b`) → `verificar` (2 contenedores healthy).
+
+![Reconciliacion](Doc/hito4/cd_reconciliacion.png)
+
+![Summary de la reconciliacion](Doc/hito4/cd_summary.png)
+
+**4. Despliegue automatico sin drift.** Con la nube ya alineada, el siguiente merge recorrio CI → CD de principio a fin en verde.
+
+![CD verde](Doc/hito4/cd_verde.png)
+
+**5. Comprobacion final.** La API responde con los datos de PostgreSQL y el `plan` local da `No changes` (codigo `0`).
+
+### 11.9 Lecciones aprendidas
+
+- **Finales de linea como fuente de drift:** un mismo archivo con CRLF (Windows) y LF (Linux) genera un `custom_data` distinto y obliga a recrear la VM. `.gitattributes` debe existir desde el primer commit.
+- **`pull_request_target` bloqueado en repositorios publicos:** GitHub cambio su politica por defecto. El workflow `pr-title` paso a `pull_request`, que solo necesita permisos de lectura y es mas seguro.
+- **IPv4 frente a IPv6:** la IP permitida en el NSG debe ser la IPv4 publica (`curl -4 ifconfig.me`), porque la VM solo tiene IPv4.
+- **Secrets que no se pueden leer:** un error al escribir el comando guardo un secret vacio. Siempre hay que comprobar el valor antes de `gh secret set`.
+- **Disponibilidad:** con una sola VM, reconciliar un cambio que recrea la VM implica unos minutos sin servicio. En produccion se usarian dos instancias detras de un balanceador; aqui se prioriza el coste.
+
+### 11.10 Apagado
+
+```bash
+cd infra
+terraform destroy
+az group exists --name rg-clouddata-dev
+```
+
+```
+Destroy complete! Resources: 17 destroyed.
+```
+
