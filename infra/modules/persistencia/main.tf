@@ -35,6 +35,8 @@ resource "azurerm_postgresql_flexible_server" "principal" {
 
   backup_retention_days = 7
   tags                  = var.etiquetas
+  #las copias de seguridad se quedan en la misma region
+  geo_redundant_backup_enabled = false
 
   depends_on = [azurerm_private_dns_zone_virtual_network_link.postgres]
 

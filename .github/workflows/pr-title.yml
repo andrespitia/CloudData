@@ -2,7 +2,7 @@ name: pr-title
 
 # Valida que el título de cada Pull Request siga la convención de commits semánticos.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:

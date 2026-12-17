@@ -6,15 +6,23 @@ packages:
   - git
 
 write_files:
+  #Variables de la aplicacion. El CD cambia IMAGEN_TAG en cada despliegue.
+  - path: /opt/clouddata/.env
+    permissions: "0600"
+    content: |
+      IMAGEN_TAG=${imagen_tag}
+      DATABASE_URL=${database_url}
+
+  #$${...} lo reemplaza Docker Compose leyendo el .env 
   - path: /opt/clouddata/compose.yaml
     permissions: "0600"
     content: |
       name: clouddata
       services:
         carga-limpieza:
-          image: ghcr.io/andrespitia/clouddata-carga-limpieza:${imagen_tag}
+          image: ghcr.io/andrespitia/clouddata-carga-limpieza:$${IMAGEN_TAG}
           environment:
-            DATABASE_URL: "${database_url}"
+            DATABASE_URL: "$${DATABASE_URL}"
             DATA_DIR: /data
             CARGA_INICIAL_DIR: /samples
           volumes:
@@ -24,9 +32,9 @@ write_files:
             - "8000:8000"
           restart: unless-stopped
         reportes:
-          image: ghcr.io/andrespitia/clouddata-reportes:${imagen_tag}
+          image: ghcr.io/andrespitia/clouddata-reportes:$${IMAGEN_TAG}
           environment:
-            DATABASE_URL: "${database_url}"
+            DATABASE_URL: "$${DATABASE_URL}"
           ports:
             - "8001:8000"
           depends_on:
@@ -39,4 +47,4 @@ write_files:
 runcmd:
   - systemctl enable --now docker
   - git clone --depth 1 https://github.com/andrespitia/CloudData.git /opt/clouddata/repo
-  - docker compose -f /opt/clouddata/compose.yaml up -d
+  - docker compose --project-directory /opt/clouddata up -d
