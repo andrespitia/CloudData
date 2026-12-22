@@ -3,7 +3,7 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Response, UploadFile
 
 from app import almacenamiento
 from app.procesamiento import FormatoNoSoportado, carga_inicial, procesar_archivo
@@ -21,8 +21,21 @@ app = FastAPI(title="CloudData - Carga y limpieza", version="1.0.0", lifespan=ci
 
 
 @app.get("/health")
-def health():
-    return {"estado": "ok", "servicio": "carga-limpieza"}
+def health(respuesta: Response):
+    """Sano solo si la base de datos responde y la carpeta de archivos es escribible."""
+    comprobaciones = {
+        "base_datos": almacenamiento.comprobar_base_datos(),
+        "almacenamiento": almacenamiento.comprobar_directorio(),
+    }
+    sano = all(c["estado"] == "ok" for c in comprobaciones.values())
+    if not sano:
+        respuesta.status_code = 503
+    return {
+        "estado": "ok" if sano else "error",
+        "servicio": "carga-limpieza",
+        "version": app.version,
+        "comprobaciones": comprobaciones,
+    }
 
 
 @app.post("/upload", status_code=201)
