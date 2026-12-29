@@ -46,3 +46,8 @@ variable "imagen_tag" {
   type        = string
   default     = "0.2.0"
 }
+
+variable "etiqueta_dns" {
+  description = "Etiqueta DNS de la IP publica."
+  type        = string
+}

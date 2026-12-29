@@ -8,7 +8,7 @@ terraform {
     }
   }
 
-   backend "azurerm" {
+  backend "azurerm" {
     resource_group_name  = "H3-CC-TT-terraform"
     storage_account_name = "cloudterraformandrespi"
     container_name       = "tfstate"

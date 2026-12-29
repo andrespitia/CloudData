@@ -56,14 +56,26 @@ resource "azurerm_network_security_group" "publica" {
   }
 
   security_rule {
-    name                       = "permitir-api-admin"
+    name                       = "permitir-carga-admin"
     priority                   = 110
     direction                  = "Inbound"
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_ranges    = ["8000", "8001"]
+    destination_port_range     = "8000"
     source_address_prefix      = var.ip_permitida
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "permitir-reportes-publico"
+    priority                   = 120
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "8001"
+    source_address_prefix      = "Internet"
     destination_address_prefix = "*"
   }
 }

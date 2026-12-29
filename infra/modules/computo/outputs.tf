@@ -9,3 +9,8 @@ output "vm_nombre" {
 output "usuario_admin" {
   value = var.usuario_admin
 }
+
+#FQDN significa nombre de dominio completo
+output "fqdn" {
+  value = azurerm_public_ip.app.fqdn
+}

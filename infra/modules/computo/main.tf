@@ -5,7 +5,9 @@ resource "azurerm_public_ip" "app" {
   resource_group_name = var.grupo_recursos
   allocation_method   = "Static"
   sku                 = "Standard"
-  tags                = var.etiquetas
+  #Nombre DNS estable para el enlace en vivo
+  domain_name_label = var.etiqueta_dns
+  tags              = var.etiquetas
 }
 
 #Tarjeta de red en la subred publica
