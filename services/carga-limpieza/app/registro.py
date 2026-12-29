@@ -1,6 +1,6 @@
 #logs estructurados JSON
 
-#entrega de log estructurados para que sea facil la lectura 
+#entrega de log estructurados para que sea facil la lectura
 
 import json
 import logging
@@ -42,7 +42,7 @@ class FormatoJSON(logging.Formatter):
 
 def configurar(servicio: str) -> logging.Logger:
     #envia todos los logs
-    
+
     nivel = os.getenv("LOG_LEVEL", "INFO").upper()
     manejador = logging.StreamHandler(sys.stdout)
     manejador.setFormatter(FormatoJSON(servicio))
@@ -64,7 +64,7 @@ def configurar(servicio: str) -> logging.Logger:
 
 def instrumentar(app: FastAPI, log: logging.Logger) -> None:
     #registra cada peticion HTTP con sus caracteristicas
-    
+
 
     @app.middleware("http")
     async def registrar_peticion(request: Request, call_next):

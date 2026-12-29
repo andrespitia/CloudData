@@ -3,7 +3,7 @@
 from fastapi import FastAPI, Query, Response
 
 from app import kpi, registro
-from app.datos import obtener_ventas, comprobar_base_datos
+from app.datos import comprobar_base_datos, obtener_ventas
 
 #log de los reportes
 log = registro.configurar("reportes")
@@ -18,7 +18,7 @@ def health(respuesta: Response):
     sano = base_datos["estado"] == "ok"
     if not sano:
         respuesta.status_code = 503
-        #guarda la informacion de los log 
+        #guarda la informacion de los log
         log.warning("health con fallos", extra={"base_datos": base_datos})
     return {
         "estado": "ok" if sano else "error",

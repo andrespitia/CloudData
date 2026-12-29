@@ -9,8 +9,15 @@ from app.registro import FormatoJSON, nivel_para
 
 def test_formato_json_con_campos_extra():
     registro = logging.makeLogRecord(
-        {"name": "prueba", "levelname": "INFO", "levelno": 20, "msg": "Prueba de log para %s", "args": ("hito5 Cloud Computing 26-27",),
-         "ruta": "/kpi/ventas", "estado": 200}
+        {
+            "name": "prueba",
+            "levelname": "INFO",
+            "levelno": 20,
+            "msg": "Prueba de log para %s",
+            "args": ("hito5 Cloud Computing 26-27",),
+            "ruta": "/kpi/ventas",
+            "estado": 200,
+        }
     )
 
     linea = json.loads(FormatoJSON("carga-limpieza").format(registro))
