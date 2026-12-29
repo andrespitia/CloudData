@@ -1,0 +1,18 @@
+{
+  "perfil": "humo",
+  "objetivo": "http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001",
+  "fecha": "2026-12-29T14:41:13.929Z",
+  "usuarios_virtuales_max": 1,
+  "peticiones_totales": 20,
+  "rps": 0.66,
+  "latencia_ms": {
+    "media": 135.09,
+    "p50": 97.53,
+    "p95": 374.62,
+    "p99": 519.5,
+    "max": 555.72
+  },
+  "errores_5xx": 0,
+  "tasa_5xx_pct": 0,
+  "peticiones_fallidas_pct": 0
+}

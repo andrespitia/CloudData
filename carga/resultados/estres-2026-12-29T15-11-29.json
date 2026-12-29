@@ -1,0 +1,18 @@
+{
+  "perfil": "estres",
+  "objetivo": "http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001",
+  "fecha": "2026-12-29T15:11:29.110Z",
+  "usuarios_virtuales_max": 200,
+  "peticiones_totales": 11975,
+  "rps": 28.45,
+  "latencia_ms": {
+    "media": 3430.05,
+    "p50": 3550.83,
+    "p95": 5518.02,
+    "p99": 6020.38,
+    "max": 6697.87
+  },
+  "errores_5xx": 147,
+  "tasa_5xx_pct": 1.228,
+  "peticiones_fallidas_pct": 1.228
+}

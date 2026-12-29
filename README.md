@@ -25,6 +25,7 @@ CloudData integra datos de varias fuentes en Microsoft Azure, los procesa con do
 9. Ejecución local(#9-ejecución-local)
 10. Hito 3 - Infraestructura como codigo con Terraform y patron Reconciler (AZURE)
 11. Hito 4 · Despliegue continuo, auditoria de drift, secretos, IAM y RGPD
+12. Hito 5 · Observabilidad, pruebas de carga y version final
    
 --------------------------------------------------------------------
 ## 1. Bases del proyecto
@@ -888,3 +889,222 @@ az group exists --name rg-clouddata-dev
 Destroy complete! Resources: 17 destroyed.
 ```
 
+## 12. Hito 5 · Observabilidad, pruebas de carga y version final
+
+Version final del proyecto (`v1.0.0`): la aplicacion informa de su salud real, deja logs estructurados que se pueden consultar desde Azure, y se ha medido como se comporta bajo carga normal y bajo estres.
+
+### 12.1 Enlace en vivo
+
+| Que | Enlace |
+| --- | --- |
+| API de reportes (documentacion interactiva) | [http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/docs](http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/docs) |
+| Estado de salud | [http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/health](http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/health) |
+| KPI de ventas | [http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/kpi/ventas](http://clouddata-adminespi.denmarkeast.cloudapp.azure.com:8001/kpi/ventas) |
+
+El nombre DNS lo asigna Azure a la IP publica estatica (`clouddata-adminespi.denmarkeast.cloudapp.azure.com`), asi que no cambia aunque se recree la VM.
+
+![terraform apply del Hito 5](Doc/hito5/apply_hito5.png)
+
+El merge del PR #27 lanzo el CD del Hito 4, que audito la infraestructura (sin drift) y desplego la version nueva:
+
+![CD del Hito 5](Doc/hito5/cd_hito5.png)
+
+**Exposicion minima:** solo `reportes` (puerto 8001, de solo lectura) esta abierto a internet. `carga-limpieza` (8000, permite subir archivos) y SSH (22) siguen limitados a la IP del administrador. PostgreSQL no tiene IP publica.
+
+| Puerto | Servicio | Origen permitido |
+| --- | --- | --- |
+| 8001 | reportes | Internet |
+| 8000 | carga-limpieza | IP del administrador |
+| 22 | SSH | IP del administrador |
+| 5432 | PostgreSQL | Solo la subred publica (red privada) |
+
+![Reglas del NSG en el plan](Doc/hito5/terraform_plan_hito5.png)
+
+![Nombre DNS de la IP publica](Doc/hito5/terraform_plan_dns.png)
+
+### 12.2 Arquitectura final
+             Internet                        IP del administrador
+                │ :8001                          │ :8000  :22
+                ▼                                ▼
+
+┌──────────────── vnet-clouddata-dev (10.10.0.0/16) · denmarkeast ────────────────┐ │ snet-publica 10.10.1.0/24 (NSG publica) │ │ vm-clouddata-dev · Docker Compose │ │ ├── carga-limpieza :8000 ──┐ logs JSON → stdout → docker (json-file, 10 MB x3) │ └── reportes :8001 ──┤ │ │ │ 5432 (TLS, sslmode=require) │ │ snet-privada 10.10.2.0/24 (NSG privada, DNS privado) │ │ psql-clouddata-dev-adminespi · PostgreSQL 16 Flexible (sin acceso publico) │ └──────────────────────────────────────────────────────────────────────────────────┘ GitHub: ci.yml → imagenes en GHCR (sha-xxxxxxx) → cd.yml → Azure Run Command
+
+
+| Pieza | Tecnologia | Detalle |
+| --- | --- | --- |
+| Microservicio 1 | FastAPI + pandas | Carga y limpieza de CSV, XLSX y XML |
+| Microservicio 2 | FastAPI + pandas | KPI de ventas (consumidos por Power BI) |
+| Persistencia | Azure Database for PostgreSQL Flexible | Red privada, copias sin replica geografica (RGPD) |
+| Computo | VM Ubuntu 24.04 + Docker Compose | Standard_B2ats_v2 |
+| Infraestructura | Terraform (17 recursos, 3 modulos) | Estado remoto con bloqueo |
+| CI/CD | GitHub Actions + GHCR | Auditoria de drift y despliegue inmutable |
+
+### 12.3 Reproduccion en local
+
+Con Docker: ver la seccion 9.3 (`docker compose up`), y despues `curl http://localhost:8001/health`.
+
+Sin Docker (SQLite en lugar de PostgreSQL), probado en Windows con Python 3.12:
+
+```bash
+cd services/reportes
+python -m pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q
+DATA_DIR=./datos-prueba python -m uvicorn app.main:app --port 8001
+```
+
+![Health en local](Doc/hito5/health_local.png)
+
+![Pruebas del health](Doc/hito5/tests_health.png)
+
+### 12.4 Despliegue en la nube
+
+```bash
+source ~/.clouddata-azure.env     
+cd infra
+terraform init
+terraform apply                   
+terraform output url_publica
+```
+
+A partir de ahi, cada merge a `main` que pasa el CI se despliega solo (seccion 11).
+
+### 12.5 Observabilidad
+
+**Health real.** `/health` ya no responde "ok" siempre: ejecuta `SELECT 1` contra la base de datos y mide la latencia. `carga-limpieza` comprueba ademas que puede escribir en `/data`. Si algo falla devuelve **503**, Docker marca el contenedor como *unhealthy* y `deploy/desplegar.sh` hace rollback. La respuesta nunca incluye credenciales: solo el tipo de error.
+
+```json
+{"estado": "ok", "servicio": "reportes", "version": "1.0.0",
+ "comprobaciones": {"base_datos": {"estado": "ok", "motor": "postgresql", "latencia_ms": 40.3}}}
+```
+
+Respuesta real del enlace publico: PostgreSQL responde por la red privada en unos 40 ms
+
+![Health en Azure](Doc/hito5/health_azure.png)
+
+**Logs JSON por stdout** (`app/registro.py`, identico en los dos servicios, sin dependencias nuevas):
+
+- Una linea JSON por evento, tambien los mensajes de uvicorn. Sin expresiones regulares para analizarlos.
+- Un *middleware* registra cada peticion: metodo, ruta, estado, duracion e `id_peticion` (tambien en la cabecera `X-Request-ID`, para seguir una peticion de punta a punta).
+- Nivel segun el resultado: 5xx → `ERROR`, 4xx → `WARNING`, resto → `INFO`. Los `/health` correctos van a `DEBUG` para no llenar el log cada 10 s (`LOG_LEVEL=DEBUG` los muestra).
+- **No se registra la IP del cliente**: es un dato personal (RGPD) y no aporta al diagnostico.
+- Rotacion: Docker guarda como maximo 3 ficheros de 10 MB por contenedor.
+
+```json
+{"timestamp": "2026-12-29T10:30:17.977+00:00", "nivel": "WARNING", "servicio": "carga-limpieza", "logger": "carga-limpieza", "mensaje": "peticion", "id_peticion": "19660f231bd5", "metodo": "GET", "ruta": "/no-existe", "estado": 404, "duracion_ms": 0.4}
+{"timestamp": "2026-12-29T10:30:51.411+00:00", "nivel": "INFO", "servicio": "carga-limpieza", "logger": "carga-limpieza", "mensaje": "peticion", "id_peticion": "f990e306cc72", "metodo": "GET", "ruta": "/docs", "estado": 200, "duracion_ms": 0.49}
+```
+
+![Logs JSON en local](Doc/hito5/logs_json_local.png)
+
+![Pruebas de los logs](Doc/hito5/tests_logs.png)
+
+**Consulta desde la consola de Azure:** portal → `vm-clouddata-dev` → *Operaciones* → *Ejecutar comando* → `RunShellScript`:
+
+```bash
+docker logs --tail 20 clouddata-reportes-1
+```
+
+Desde la terminal hace lo mismo `bash carga/ver_logs.sh reportes 20`.
+
+![Logs JSON en el portal de Azure](Doc/hito5/logs_portal.png)
+
+### 12.6 Pruebas de carga
+
+**Herramienta:** [k6](https://k6.io) codigo abierto, Grafana Labs. Script: `carga/prueba_carga.js`.
+
+**Diseno:**
+
+- Mezcla de peticiones que imita a Power BI consultando KPI: 40 % `/kpi/ventas`, 20 % ventas por tienda, 20 % top productos, 15 % ventas por dia, 5 % `/health`.
+- Cada usuario virtual espera entre 0,5 y 1,5 s entre consultas (tiempo de "pensar").
+- Objetivos (umbrales de k6): p95 < 500 ms, p99 < 1000 ms, menos de un 1 % de errores y de 5xx.
+- Los 5xx se cuentan aparte (metrica `errores_5xx`): son fallos del servidor, no del cliente.
+
+| Perfil | Usuarios virtuales | Duracion | Para que |
+| --- | --- | --- | --- |
+| `humo` | 1 | 30 s | Comprobar que todo responde |
+| `carga` | 0 → 20 → 0 | 5 min | Trafico normal sostenido |
+| `estres` | 0 → 50 → 100 → 200 → 0 | 7 min | Encontrar el punto de saturacion |
+
+```bash
+k6 run -e BASE_URL=http://<fqdn>:8001 -e PERFIL=carga  carga/prueba_carga.js
+k6 run -e BASE_URL=http://<fqdn>:8001 -e PERFIL=estres carga/prueba_carga.js
+bash carga/metricas_azure.sh 30      
+az vm run-command invoke -g rg-clouddata-dev -n vm-clouddata-dev --command-id RunShellScript \
+  --scripts "$(cat carga/percentiles_servidor.sh)" --query "value[0].message" -o tsv   # latencia medida por el servidor
+```
+
+Cada ejecucion guarda su resumen en `carga/resultados/` (JSON y tabla).
+
+Comprobacion del script en local (perfil `humo`, 1 usuario, KPI vacios): 26 peticiones, p95 = 26,4 ms, p99 = 69,8 ms, 0 errores 5xx. Estos numeros no son representativos (sin red ni datos); los resultados validos son los de Azure.
+
+![k6 humo en local](Doc/hito5/k6_humo_local.png)
+
+**Resultados vistos por el cliente** (k6 desde un PC en Espana contra `denmarkeast`, 29/12/2026):
+
+| Perfil | VUs max | Peticiones | RPS | p50 (ms) | p95 (ms) | p99 (ms) | Errores* | Fallidas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| carga | 20 | 2 699 | 8,98 | 190 | 2 640 | 6 662 | 60 | 2,22 % |
+| estres | 200 | 11 975 | 28,45 | — | 5 518 | 6 020 | 147 | 1,23 % |
+
+\* La metrica `errores_5xx` del script cuenta tambien las peticiones sin respuesta (estado 0). Los logs del servidor muestran que **ninguna** fue un 5xx real: todas son *timeouts* de 10 s de k6.
+
+**Resultados vistos por el servidor** (`duracion_ms` de los logs JSON, script `carga/percentiles_servidor.sh`):
+
+| Perfil | Peticiones registradas** | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | 5xx |
+| --- | --- | --- | --- | --- | --- | --- |
+| carga | 2 565 | 55 | 213 | 365 | 432 | 0 |
+| estres (final de la prueba) | 1 898 | 3 550 | 5 249 | 5 333 | 5 416 | 0 |
+
+\*\* Los `/health` correctos (5 % de la mezcla) no se registran porque van a nivel `DEBUG`: explica la diferencia con k6 (2 699 − 2 565 ≈ 135).
+
+**Uso de recursos durante la prueba** (Azure Monitor):
+
+| Perfil | CPU VM media / max (%) | Memoria libre min (MB) | CPU PostgreSQL max (%) | Conexiones max |
+| --- | --- | --- | --- | --- |
+| carga | 6-10 / 12 | ~452 | 45 | 9 |
+| estres | ~23 / 25 | ~411 | 90 | 14 |
+
+Creditos de CPU de PostgreSQL (servidor *burstable*) durante las pruebas: estables entre 35 y 37, sin agotarse.
+
+![k6 perfil carga](Doc/hito5/k6_carga.png)
+
+![k6 perfil estres](Doc/hito5/k6_estres.png)
+![k6 perfil estres](Doc/hito5/k6_estres2.png)
+
+![CPU de PostgreSQL en Azure Monitor](Doc/hito5/cpu_azure.png)
+
+**Analisis:**
+
+1. **Con 20 usuarios la aplicacion cumple los objetivos.** Medido en el servidor: p95 = 213 ms y p99 = 365 ms (objetivos: 500 y 1 000 ms), ninguna peticion por encima de 432 ms y cero errores 5xx.
+2. **La latencia que ve el cliente con 20 usuarios no es de la aplicacion, sino de la red.** k6 mide p95 = 2,6 s porque incluye el trayecto Espana–Dinamarca y, sobre todo, el establecimiento de conexiones: `http_req_connecting` llego a 9,3 s en algunas peticiones (reintentos TCP), y esos casos son los 60 *timeouts*. Sin los logs JSON del servidor se habria concluido, equivocadamente, que la aplicacion era lenta.
+3. **Con 200 usuarios el limite si esta en el sistema: lo marca PostgreSQL.** El rendimiento sube a 28,5 RPS, pero el servidor pasa a tardar segundos (p50 = 3,5 s): las peticiones hacen cola. La CPU de PostgreSQL (B1ms, 1 vCore) se mantiene al 88-90 % durante toda la prueba, mientras la VM no pasa del 25 % de CPU y conserva mas de 400 MB de memoria libre. Los creditos de CPU no se agotaron, asi que no es un frenazo de Azure: es trabajo real.
+4. **La causa esta en el diseno de `reportes`:** cada peticion abre una conexion nueva con PostgreSQL (TLS + autenticacion SCRAM, costosa a proposito) y lee la tabla de ventas completa para calcular los KPI con pandas. Con cientos de peticiones por minuto, la base de datos dedica la CPU a abrir conexiones y repetir la misma lectura.
+5. **Degradacion controlada:** incluso al 90 % de CPU de la base de datos, el servidor no devolvio ningun error 500. Bajo sobrecarga el sistema se vuelve lento, pero no se cae ni corrompe datos.
+6. **Mejoras, por orden de impacto:** 
+(a) un *pool* de conexiones (`psycopg_pool`) para reutilizarlas 
+(b) una cache de pocos segundos para los KPI, que solo cambian cuando se carga un archivo 
+(c) calcular las agregaciones en SQL en lugar de traer toda la tabla; (d) solo despues, escalar PostgreSQL o anadir una replica de lectura. Escalar la VM no ayudaria: no es el recurso saturado.
+
+### 12.7 Limites y elasticidad
+
+La arquitectura actual es una sola VM con un proceso uvicorn por servicio. Es suficiente y barata para el volumen de una empresa mediana, pero tiene limites claros:
+
+| Limite | Consecuencia | Como se resolveria |
+| --- | --- | --- |
+| Una conexion nueva a PostgreSQL por peticion | **Confirmado en la prueba de estres:** la CPU de PostgreSQL llega al 90 % | *Pool* de conexiones (`psycopg_pool`) |
+| Una sola VM (B2ats_v2: 2 vCPU, 1 GiB) | Sin redundancia; escala solo en vertical | Azure Container Apps o un VM Scale Set detras de un balanceador, con autoescalado por CPU |
+| `reportes` lee toda la tabla en cada peticion | El coste crece con el numero de ventas | Cache con TTL corto, agregaciones en SQL o vistas materializadas |
+| Un solo proceso uvicorn por servicio | No fue el limite (VM al 25 %), pero lo seria tras arreglar la base de datos | `uvicorn --workers 2` (la VM tiene 2 vCPU) |
+| PostgreSQL B1ms (burstable) | Creditos de CPU limitados en rafagas largas | Subir de SKU o anadir una replica de lectura para `reportes` |
+
+La infraestructura ya esta preparada para el cambio: todo esta en Terraform y el CD despliega imagenes inmutables, asi que pasar a un servicio elastico solo cambia el modulo `computo`.
+
+### 12.8 Lecciones aprendidas
+
+- En `ramping-vus` cada etapa es una rampa: un perfil de una sola etapa de 0 a 1 usuario no llega a ejecutar ninguna iteracion. Hace falta una meseta.
+- Un health check que siempre responde "ok" oculta fallos: ahora el rollback del CD depende de que la base de datos responda de verdad.
+- Los logs estructurados cuestan muy poco (un modulo de 100 lineas sin dependencias) y permiten filtrar por ruta, estado o duracion.
+- Exponer a internet solo lo imprescindible: el servicio de escritura no necesita ser publico.
+- **Medir en los dos extremos:** las metricas del cliente (k6) y las del servidor (logs JSON) cuentan historias distintas. Con 20 usuarios el cliente veia p95 = 2,6 s y el servidor 0,2 s: el problema era la red, no el codigo.
+- **El cuello de botella no siempre es el que parece:** la VM estaba casi ociosa mientras PostgreSQL rozaba el 90 %. Escalar la VM habria costado dinero sin mejorar nada.
+- **YAML dentro de YAML:** un `logging` con dos espacios de mas en el `compose.yaml` embebido en `cloud-init.yaml` impidio arrancar los contenedores. El CI no lo detecto porque solo valida el `compose.yaml` de la raiz; la causa se encontro en `/var/log/cloud-init-output.log`.
