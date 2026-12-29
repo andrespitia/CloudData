@@ -50,4 +50,5 @@ module "computo" {
   ssh_clave_publica = var.ssh_clave_publica
   #ssh_clave_publica = file(pathexpand(var.ssh_clave_publica_ruta))
   database_url = local.database_url
+  etiqueta_dns = "${var.proyecto}-${var.sufijo_unico}"
 }

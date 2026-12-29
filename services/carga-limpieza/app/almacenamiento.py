@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
-# La base de datos se elige con la variable DATABASE_URL:
-#   - postgresql://usuario:clave@host:5432/base  -> PostgreSQL
+#La base de datos se elige con la variable DATABASE_URL:
+#postgresql://usuario:clave@host:5432/base  -> PostgreSQL
 
 
 
@@ -40,11 +40,11 @@ def _q(sql: str) -> str:
 
 
 @contextmanager
-def conexion():
+def conexion(timeout: int = 5):
     if usa_postgres():
         import psycopg
 
-        con = psycopg.connect(database_url(), connect_timeout=5)
+        con = psycopg.connect(database_url(), connect_timeout=timeout)
     else:
         data_dir().mkdir(parents=True, exist_ok=True)
         con = sqlite3.connect(ruta_db(), timeout=30)
@@ -163,3 +163,28 @@ def obtener_carga(id_carga: str) -> dict | None:
 def hay_ventas() -> bool:
     with conexion() as con:
         return _contar(con, "SELECT COUNT(*) FROM ventas") > 0
+
+
+def motor() -> str:
+    return "postgresql" if usa_postgres() else "sqlite"
+
+
+def comprobar_base_datos() -> dict:
+    """Ejecuta SELECT 1 para saber si la base de datos responde y cuanto tarda"""
+    inicio = time.perf_counter()
+    try:
+        with conexion(timeout=3) as con:
+            cur = con.cursor()
+            cur.execute("SELECT 1")
+            cur.fetchone()
+    except Exception as error:
+        #Solo el tipo de error: el mensaje podria incluir el host o el usuario
+        return {"estado": "error", "motor": motor(), "detalle": type(error).__name__}
+    return {"estado": "ok", "motor": motor(), "latencia_ms": round((time.perf_counter() - inicio) * 1000, 2)}
+
+
+def comprobar_directorio() -> dict:
+    """Comprueba que la carpeta de archivos existe y se puede escribir"""
+    ruta = data_dir()
+    escribible = ruta.is_dir() and os.access(ruta, os.W_OK)
+    return {"estado": "ok" if escribible else "error"}

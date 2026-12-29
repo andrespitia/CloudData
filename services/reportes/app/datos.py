@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -60,3 +61,40 @@ def _leer_sqlite() -> pd.DataFrame:
 
 def obtener_ventas() -> pd.DataFrame:
     return _leer_postgres() if usa_postgres() else _leer_sqlite()
+
+def motor() -> str:
+    return "postgresql" if usa_postgres() else "sqlite"
+
+
+def _ping_postgres() -> None:
+    import psycopg
+
+    with psycopg.connect(database_url(), connect_timeout=3) as con:
+        con.read_only = True
+        con.execute("SELECT 1").fetchone()
+
+
+def _ping_sqlite() -> None:
+    ruta = ruta_db()
+    if not ruta.exists():
+        #Aun no hay datos
+        return
+    con = sqlite3.connect(f"file:{ruta}?mode=ro", uri=True, timeout=3)
+    try:
+        con.execute("SELECT 1").fetchone()
+    finally:
+        con.close()
+
+
+def comprobar_base_datos() -> dict:
+    #ejecuto un select para saber si la base de datos responde y en que tiempo
+    inicio = time.perf_counter()
+    try:
+        if usa_postgres():
+            _ping_postgres()
+        else:
+            _ping_sqlite()
+    except Exception as error:
+        #Solo el tipo de error
+        return {"estado": "error", "motor": motor(), "detalle": type(error).__name__}
+    return {"estado": "ok", "motor": motor(), "latencia_ms": round((time.perf_counter() - inicio) * 1000, 2)}

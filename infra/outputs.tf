@@ -39,3 +39,12 @@ output "url_reportes" {
 output "url_carga" {
   value = "http://${module.computo.ip_publica}:8000/docs"
 }
+
+output "url_publica" {
+  description = "Enlace en vivo."
+  value       = "http://${module.computo.fqdn}:8001/docs"
+}
+
+output "url_health" {
+  value = "http://${module.computo.fqdn}:8001/health"
+}

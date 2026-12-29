@@ -30,6 +30,11 @@ write_files:
             - /opt/clouddata/repo/data-samples:/samples:ro
           ports:
             - "8000:8000"
+          logging: &logs
+            driver: json-file
+            options:
+              max-size: "10m"
+              max-file: "3"
           restart: unless-stopped
         reportes:
           image: ghcr.io/andrespitia/clouddata-reportes:$${IMAGEN_TAG}
@@ -40,6 +45,7 @@ write_files:
           depends_on:
             carga-limpieza:
               condition: service_healthy
+          logging: *logs
           restart: unless-stopped
       volumes:
         archivos:

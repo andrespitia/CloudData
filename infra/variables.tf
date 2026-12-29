@@ -32,7 +32,7 @@ variable "etiquetas" {
   type        = map(string)
   default = {
     proyecto   = "CloudData"
-    hito       = "3"
+    hito       = "5"
     gestionado = "terraform"
   }
 }
