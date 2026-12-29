@@ -30,7 +30,7 @@ write_files:
             - /opt/clouddata/repo/data-samples:/samples:ro
           ports:
             - "8000:8000"
-            logging: &logs
+          logging: &logs
             driver: json-file
             options:
               max-size: "10m"
