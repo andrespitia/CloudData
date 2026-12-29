@@ -2,12 +2,14 @@
 
 from fastapi import FastAPI, Query, Response
 
-from app import kpi
+from app import kpi, registro
 from app.datos import obtener_ventas, comprobar_base_datos
 
+#log de los reportes
+log = registro.configurar("reportes")
 
 app = FastAPI(title="CloudData - Reportes", version="1.0.0")
-
+registro.instrumentar(app, log)
 
 @app.get("/health")
 def health(respuesta: Response):
@@ -16,6 +18,8 @@ def health(respuesta: Response):
     sano = base_datos["estado"] == "ok"
     if not sano:
         respuesta.status_code = 503
+        #guarda la informacion de los log 
+        log.warning("health con fallos", extra={"base_datos": base_datos})
     return {
         "estado": "ok" if sano else "error",
         "servicio": "reportes",
